@@ -1,6 +1,29 @@
 # Carousel Maker Skill
 
-Transform any content — raw text, research notes, code explanations, data findings, articles, figures, or images — into a polished, ready-to-export carousel. The output populates the `slides/` directory with numbered markdown files that the app at `index.html` renders and exports to PDF.
+Transform any content — raw text, research notes, code explanations, data findings, articles, figures, or images — into a polished, ready-to-export carousel.
+
+## Skill Package Layout
+
+All app files live **inside this skill directory**:
+
+```
+.claude/skills/carousel-maker/
+├── SKILL.md            ← this file
+├── index.html          ← carousel viewer app
+├── app.js              ← slide loader, renderer, PDF exporter
+├── styles.css          ← full theme and layout
+├── slides/             ← generated slide files go here (created on first build)
+│   ├── 01.md
+│   └── ...
+├── scripts/
+│   └── evaluate.js     ← quality scorer
+└── templates/
+    ├── cover.md
+    ├── content.md
+    └── cta.md
+```
+
+Slides are written to `.claude/skills/carousel-maker/slides/` and rendered by `.claude/skills/carousel-maker/index.html`.
 
 ## Trigger
 
@@ -111,20 +134,26 @@ When formatting content, apply these design rules:
 
 ### Step 5 · Save Slide Files
 
-Write files to the `slides/` directory (create it if absent):
-- `slides/01.md`, `slides/02.md`, … `slides/NN.md`
+Write files to the **skill's own `slides/` subdirectory** (create it if absent):
+
+```
+.claude/skills/carousel-maker/slides/01.md
+.claude/skills/carousel-maker/slides/02.md
+...
+```
+
 - Overwrite any existing files that need replacing.
-- **Update `SLIDE_FILES` in `app.js`** if the count changes from the current array length. The constant looks like:
+- **Update `SLIDE_FILES` in `.claude/skills/carousel-maker/app.js`** if the count changes from the current array length. The constant looks like:
   ```js
   const SLIDE_FILES = ['01.md', '02.md', ...];
   ```
 
 ### Step 6 · Evaluate Quality
 
-After writing all files, run the evaluation script:
+After writing all files, run the evaluation script pointing at the skill's slides directory:
 
 ```bash
-node .claude/skills/carousel-maker/scripts/evaluate.js
+node .claude/skills/carousel-maker/scripts/evaluate.js .claude/skills/carousel-maker/slides
 ```
 
 The script scores each slide on four dimensions (0–100) and prints a summary report. Review the output and fix any slides that score below 70 on any dimension.
@@ -147,7 +176,14 @@ Carousel built: N slides
 Overall: XX/100  ·  PDF export ready
 ```
 
-Then tell the user: **open `index.html` in a browser and click "Export PDF"** to download.
+Then output the full absolute path to the viewer so the user can open it directly:
+
+```
+Open in browser:
+  <absolute-path-to-project>/.claude/skills/carousel-maker/index.html
+```
+
+Replace `<absolute-path-to-project>` with the actual working directory path (e.g. `C:\Users\SheikhMDFaysal\projects\claude-code-personal-assistant`). The user can paste this path directly into a browser address bar or open it with their OS file manager. Click **Export PDF** in the toolbar to download the deck.
 
 ---
 
@@ -290,13 +326,13 @@ Every week I simplify one complex AI concept into a carousel just like this one.
 - **Do not** embed base64 images. Use relative paths or public URLs.
 - **Do not** add author info to slide body — it's already in the app footer.
 - **Do not** number the headings ("1. Introduction") — the slide order conveys sequence.
-- **Do not** leave `app.js` `SLIDE_FILES` array out of sync with actual files created.
+- **Do not** leave `SLIDE_FILES` in `.claude/skills/carousel-maker/app.js` out of sync with actual files created.
 
 ---
 
 ## app.js Integration
 
-The app reads slides from the `SLIDE_FILES` array at the top of `app.js`:
+The app reads slides from the `SLIDE_FILES` array at the top of `.claude/skills/carousel-maker/app.js`:
 
 ```js
 const SLIDE_FILES = ['01.md', '02.md', '03.md', '04.md'];
@@ -310,4 +346,8 @@ After generating slides, check the count and update this array if needed. Only i
 
 The carousel app exports PDF automatically via the "Export PDF" toolbar button. Each slide is captured at 2× resolution (2160×2160px) as JPEG at 85% quality and packed into a PDF by jsPDF. No external tools required — works entirely in the browser.
 
-Tell the user to open `index.html` in a browser (or a local HTTP server if assets aren't loading) and click **Export PDF**.
+Tell the user to open `.claude/skills/carousel-maker/index.html` in a browser and click **Export PDF**. If images or fonts fail to load, serve the skill directory with a local HTTP server:
+
+```bash
+npx serve .claude/skills/carousel-maker
+```
