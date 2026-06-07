@@ -8,7 +8,11 @@
 const fs   = require('fs');
 const path = require('path');
 
-const SLIDES_DIR = process.argv[2] || path.join(process.cwd(), 'slides');
+// Generated slides live in the project's root output/ folder (gitignored), not in
+// this skill dir. Default there; an explicit dir arg still overrides.
+const VIEWER_DIR = path.resolve(__dirname, '..');           // where index.html lives
+const REPO_ROOT  = path.resolve(__dirname, '..', '..', '..', '..');
+const SLIDES_DIR = process.argv[2] || path.join(REPO_ROOT, 'output', 'carousel');
 const PASS_THRESHOLD = 70;
 
 // ── ANSI colours ─────────────────────────────────────────────────────────────
@@ -38,6 +42,30 @@ function parseFrontmatter(raw) {
     if (idx > 0) meta[line.slice(0, idx).trim()] = line.slice(idx + 1).trim();
   });
   return { meta, body: m[2] };
+}
+
+// ── Asset integrity ───────────────────────────────────────────────────────────
+// Embedded figures must actually resolve and render. A missing path, or an SVG
+// with malformed XML (e.g. backslash-escaped attribute quotes), shows as a broken
+// image in the viewer. This catches both before the deck is reported as done.
+function checkSlideAssets(file, body) {
+  const problems = [];
+  const imgRe = /!\[[^\]]*\]\(([^)\s]+)/g;
+  let m;
+  while ((m = imgRe.exec(body))) {
+    const ref = m[1];
+    if (/^(https?:)?\/\//.test(ref) || ref.startsWith('data:')) continue; // remote/inline — not our file to verify
+    // Image src resolves relative to index.html (the viewer dir = this skill dir),
+    // not the slides dir — that's how the browser resolves it at runtime.
+    const abs = path.resolve(VIEWER_DIR, ref);
+    if (!fs.existsSync(abs)) { problems.push(`${file}: image not found → ${ref}`); continue; }
+    if (abs.toLowerCase().endsWith('.svg')) {
+      const svg = fs.readFileSync(abs, 'utf8');
+      if (/\\["']/.test(svg)) problems.push(`${file}: SVG has escaped quotes, won't render → ${ref}`);
+      else if (!/<svg[\s>]/.test(svg) || !svg.includes('</svg>')) problems.push(`${file}: malformed SVG → ${ref}`);
+    }
+  }
+  return problems;
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -239,10 +267,13 @@ function evaluate() {
   console.log('─'.repeat(78));
 
   const results = [];
+  const assetProblems = [];
 
   files.forEach((file, idx) => {
     const raw  = fs.readFileSync(path.join(SLIDES_DIR, file), 'utf8');
     const { meta, body } = parseFrontmatter(raw);
+
+    assetProblems.push(...checkSlideAssets(file, body));
 
     const c = scoreCompleteness(meta, body);
     const f = scoreFormat(meta, body);
@@ -268,14 +299,21 @@ function evaluate() {
   console.log('─'.repeat(78));
 
   const avgOverall = Math.round(results.reduce((s, r) => s + r.overall, 0) / results.length);
-  const allPass    = results.every(r => r.c >= PASS_THRESHOLD && r.f >= PASS_THRESHOLD && r.d >= PASS_THRESHOLD && r.r >= PASS_THRESHOLD);
+  const scoresPass = results.every(r => r.c >= PASS_THRESHOLD && r.f >= PASS_THRESHOLD && r.d >= PASS_THRESHOLD && r.r >= PASS_THRESHOLD);
+  const allPass    = scoresPass && assetProblems.length === 0;
   const failCount  = results.filter(r => Math.min(r.c, r.f, r.d, r.r) < PASS_THRESHOLD).length;
+
+  if (assetProblems.length > 0) {
+    console.log(`\n${C.bold}${C.red}Broken figure references (would show as broken images):${C.reset}`);
+    assetProblems.forEach(p => console.log(`  ${C.red}✗${C.reset} ${p}`));
+  }
 
   const statusColour = allPass ? C.green : C.red;
   const statusIcon   = allPass ? '✓' : '✗';
   console.log(
     `\n ${statusColour}${C.bold}${statusIcon} Overall deck score: ${avgOverall}/100${C.reset}` +
-    (allPass ? `  ${C.green}All slides pass (≥${PASS_THRESHOLD})${C.reset}` : `  ${C.red}${failCount} slide(s) below ${PASS_THRESHOLD} — needs revision${C.reset}`)
+    (allPass ? `  ${C.green}All slides pass (≥${PASS_THRESHOLD})${C.reset}`
+             : `  ${C.red}${[failCount ? `${failCount} slide(s) below ${PASS_THRESHOLD}` : null, assetProblems.length ? `${assetProblems.length} broken figure(s)` : null].filter(Boolean).join(', ')} — needs revision${C.reset}`)
   );
 
   if (!allPass) {

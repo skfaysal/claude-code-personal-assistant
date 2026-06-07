@@ -6,8 +6,10 @@
   'use strict';
 
   // ---- Configuration ----
-  const SLIDES_DIR = 'slides/';
-  const SLIDE_FILES = ['01.md', '02.md', '03.md', '04.md', '05.md', '06.md', '07.md'];
+  // Slides live in the project's root output/ folder (gitignored), NOT in this
+  // skill dir. Path is relative to index.html: .claude/skills/carousel-maker/ → repo root.
+  const SLIDES_DIR = '../../../output/carousel/';
+  const SLIDE_FILES = ['01.md', '02.md', '03.md', '04.md'];
   const SLIDE_SIZE = 1080;
 
   // ---- State ----
@@ -97,7 +99,7 @@
       loaded.push({
         raw: '',
         meta: { layout: 'cover' },
-        html: '<h1>Carousel Maker</h1><p>Place your markdown files in the <code>slides/</code> directory.</p><p>Files should be named <code>01.md</code>, <code>02.md</code>, etc.</p>',
+        html: '<h1>Carousel Maker</h1><p>Place your markdown files in the project\'s <code>output/carousel/</code> directory.</p><p>Files should be named <code>01.md</code>, <code>02.md</code>, etc.</p>',
         file: 'default'
       });
     }

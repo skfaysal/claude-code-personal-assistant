@@ -1,0 +1,20 @@
+{
+  "title": "How RAG Works",
+  "theme": "indigo",
+  "layout": "flow",
+  "nodes": [
+    { "id": "q", "label": "User Query",  "shape": "rectangle", "color": "indigo"  },
+    { "id": "e", "label": "Embed",       "shape": "rectangle", "color": "violet"  },
+    { "id": "v", "label": "Vector DB",   "shape": "ellipse",   "color": "sky"     },
+    { "id": "r", "label": "Retriever",   "shape": "rectangle", "color": "teal"    },
+    { "id": "l", "label": "LLM",         "shape": "diamond",   "color": "rose"    },
+    { "id": "a", "label": "Grounded Answer", "shape": "rectangle", "color": "emerald" }
+  ],
+  "edges": [
+    { "from": "q", "to": "e", "label": "text" },
+    { "from": "e", "to": "v", "label": "vector" },
+    { "from": "v", "to": "r", "label": "top-k" },
+    { "from": "r", "to": "l", "label": "context" },
+    { "from": "l", "to": "a" }
+  ]
+}

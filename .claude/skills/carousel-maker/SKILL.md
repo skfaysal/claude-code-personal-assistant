@@ -1,10 +1,16 @@
+---
+name: carousel-maker
+description: Build polished, ready-to-export carousel decks (slides and PDF) from any content — raw text, notes, code explanations, data findings, articles, or images. Use when the user wants to make slides, build/create a carousel, turn content into a deck, or generate a LinkedIn carousel. Renders slides in-browser, scores them on a quality rubric, and exports a PDF.
+---
+
 # Carousel Maker Skill
 
 Transform any content — raw text, research notes, code explanations, data findings, articles, figures, or images — into a polished, ready-to-export carousel.
 
 ## Skill Package Layout
 
-All app files live **inside this skill directory**:
+The **app code** lives inside this skill directory; the **generated slides** live in
+the project's root `output/` folder (gitignored — slides are disposable artifacts):
 
 ```
 .claude/skills/carousel-maker/
@@ -12,18 +18,20 @@ All app files live **inside this skill directory**:
 ├── index.html          ← carousel viewer app
 ├── app.js              ← slide loader, renderer, PDF exporter
 ├── styles.css          ← full theme and layout
-├── slides/             ← generated slide files go here (created on first build)
-│   ├── 01.md
-│   └── ...
 ├── scripts/
 │   └── evaluate.js     ← quality scorer
 └── templates/
     ├── cover.md
     ├── content.md
     └── cta.md
+
+<project-root>/output/carousel/   ← generated slide files go here (gitignored)
+├── 01.md
+└── ...
 ```
 
-Slides are written to `.claude/skills/carousel-maker/slides/` and rendered by `.claude/skills/carousel-maker/index.html`.
+Slides are written to `<project-root>/output/carousel/` and rendered by
+`.claude/skills/carousel-maker/index.html` (which fetches them via `../../../output/carousel/`).
 
 ## Trigger
 
@@ -134,11 +142,13 @@ When formatting content, apply these design rules:
 
 ### Step 5 · Save Slide Files
 
-Write files to the **skill's own `slides/` subdirectory** (create it if absent):
+Write slide files to the **project's root `output/carousel/` folder** (create it if
+absent) — *not* inside this skill dir. Generated slides are disposable artifacts and
+the root `output/` folder is gitignored; only the viewer code stays in the skill.
 
 ```
-.claude/skills/carousel-maker/slides/01.md
-.claude/skills/carousel-maker/slides/02.md
+output/carousel/01.md
+output/carousel/02.md
 ...
 ```
 
@@ -150,10 +160,11 @@ Write files to the **skill's own `slides/` subdirectory** (create it if absent):
 
 ### Step 6 · Evaluate Quality
 
-After writing all files, run the evaluation script pointing at the skill's slides directory:
+After writing all files, run the evaluation script (it defaults to `output/carousel/`,
+or pass the dir explicitly):
 
 ```bash
-node .claude/skills/carousel-maker/scripts/evaluate.js .claude/skills/carousel-maker/slides
+node .claude/skills/carousel-maker/scripts/evaluate.js output/carousel
 ```
 
 The script scores each slide on four dimensions (0–100) and prints a summary report. Review the output and fix any slides that score below 70 on any dimension.
@@ -323,7 +334,9 @@ Every week I simplify one complex AI concept into a carousel just like this one.
 - **Do not** write paragraph prose on a content slide. Convert it to a list.
 - **Do not** use `layout: content` for the first slide. First slide must be `cover`.
 - **Do not** put more than one `h1` per slide.
-- **Do not** embed base64 images. Use relative paths or public URLs.
+- **Do not** embed base64 images. Use public URLs, or reference local assets by a
+  path **relative to the viewer** (`index.html` in this skill dir). A diagram in the
+  root output folder is `../../../output/diagrams/<slug>.svg`.
 - **Do not** add author info to slide body — it's already in the app footer.
 - **Do not** number the headings ("1. Introduction") — the slide order conveys sequence.
 - **Do not** leave `SLIDE_FILES` in `.claude/skills/carousel-maker/app.js` out of sync with actual files created.
@@ -346,8 +359,9 @@ After generating slides, check the count and update this array if needed. Only i
 
 The carousel app exports PDF automatically via the "Export PDF" toolbar button. Each slide is captured at 2× resolution (2160×2160px) as JPEG at 85% quality and packed into a PDF by jsPDF. No external tools required — works entirely in the browser.
 
-Tell the user to open `.claude/skills/carousel-maker/index.html` in a browser and click **Export PDF**. If images or fonts fail to load, serve the skill directory with a local HTTP server:
+Tell the user to open `.claude/skills/carousel-maker/index.html` in a browser and click **Export PDF**. If images or fonts fail to load (or the slides won't fetch over `file://`), serve the **project root** — the viewer reads slides from `../../../output/carousel/`, so the server must be rooted where both the skill dir and `output/` are visible:
 
 ```bash
-npx serve .claude/skills/carousel-maker
+npx serve .
+# then open http://localhost:3000/.claude/skills/carousel-maker/index.html
 ```

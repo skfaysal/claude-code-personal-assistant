@@ -1,0 +1,55 @@
+# ── Generated artifacts ───────────────────────────────────────────────────────
+# Everything the skills produce (slides, diagrams, posts, PDFs) lands here.
+# Treat it as disposable output, never commit it.
+/output/
+
+# ── Source material / scratch content (not part of the codebase) ──────────────
+# Images
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.bmp
+*.tiff
+*.webp
+*.ico
+*.heic
+
+# Documents
+*.pdf
+*.txt
+*.doc
+*.docx
+*.ppt
+*.pptx
+*.xls
+*.xlsx
+*.odt
+*.rtf
+
+# Audio / video
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.webm
+*.mp3
+*.wav
+*.m4a
+*.flac
+
+# Archives
+*.zip
+*.tar
+*.gz
+*.rar
+*.7z
+
+# ── Allowlist: keep files the skills genuinely need ───────────────────────────
+# SVG diagrams are real, embeddable skill output — track them.
+!*.svg
+
+# ── OS / editor cruft ─────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+node_modules/
